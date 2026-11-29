@@ -63,7 +63,8 @@ def test_browse_date_filter_uses_the_pakistan_day(client):
     departure = dt.datetime.combine(karachi_day, dt.time(2, 0), tzinfo=PAKISTAN_TZ)
     created = client.post("/trips", headers=manager, json={
         "origin_area": "Clifton", "destination_area": "IBA City Campus",
-        "departure_time": departure.isoformat(), "seats": 3, "cost_per_person": 250,
+        "departure_time": departure.astimezone(UTC).isoformat(),   # the app always sends UTC
+        "seats": 3, "cost_per_person": 250,
         "gender_filter": "any", "ride_type": "own_car", "vehicle_id": vehicle_id,
     })
     assert created.status_code == 201, created.text

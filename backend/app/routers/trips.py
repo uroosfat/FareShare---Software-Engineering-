@@ -21,7 +21,7 @@ from app.helpers import (
     trip_dict,
     utcnow,
 )
-from app.pakistan_time import pakistan_day_range
+from app.pakistan_time import HOURS_IN_DAY, check_hour_window, is_within_hour_window, pakistan_day_range
 from app.models import Trip, TripRequest, User, Vehicle
 from app.security import get_current_user
 
@@ -153,6 +153,17 @@ def post_trip(body: TripIn, user: User = Depends(get_current_user), db: Session 
     return trip_dict(t, user, db)
 
 
+def hour_window_or_422(from_hour: int | None, to_hour: int | None) -> tuple[int, int]:
+    """The hour window to filter by; a missing end means "no limit" (0 and 24). Bad hours give a plain 422."""
+    start = 0 if from_hour is None else from_hour
+    end = HOURS_IN_DAY if to_hour is None else to_hour
+    try:
+        check_hour_window(start, end)
+    except ValueError as problem:
+        raise HTTPException(422, str(problem))
+    return start, end
+
+
 @router.get("")
 def browse_trips(
     origin: str | None = Query(None, description="Pickup place, partial match, e.g. Clifton (kept for older app versions)"),
@@ -163,6 +174,8 @@ def browse_trips(
     gender: str | None = Query(None, description="any | female | male (trip restriction)"),
     after: dt.datetime | None = Query(None, description="only trips departing at or after this time"),
     before: dt.datetime | None = Query(None, description="only trips departing before this time"),
+    from_hour: int | None = Query(None, description="earliest departure hour on a Pakistan clock, 0-23 (included)"),
+    to_hour: int | None = Query(None, description="latest departure hour on a Pakistan clock, 1-24 (excluded)"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -188,7 +201,11 @@ def browse_trips(
         q = q.filter(Trip.departure_time < before)
     if gender in GENDER_FILTERS:
         q = q.filter(Trip.gender_filter == gender)
-    trips = [t for t in q.order_by(Trip.departure_time).all() if gender_allowed(t, user)]
+    window_start, window_end = hour_window_or_422(from_hour, to_hour)
+    trips = [
+        t for t in q.order_by(Trip.departure_time).all()
+        if gender_allowed(t, user) and is_within_hour_window(t.departure_time, window_start, window_end)
+    ]
     busy = active_request_for(db, user.user_id)
     out = []
     for t in trips:
