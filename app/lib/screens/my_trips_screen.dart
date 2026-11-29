@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../api/api_client.dart';
 import '../utils.dart';
 import '../app_state.dart';
+import '../widgets/app_button.dart';
 import '../widgets/trip_card.dart';
 
 class MyTripsScreen extends StatefulWidget {
@@ -16,6 +17,7 @@ class MyTripsScreen extends StatefulWidget {
 class _MyTripsScreenState extends State<MyTripsScreen> {
   List<dynamic> _managing = [];
   List<dynamic> _joined = [];
+  Set<int> _tripsToRate = {}; // completed trips where I still have someone to rate (US19)
   bool _loading = true;
   String? _error;
 
@@ -32,10 +34,12 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
     });
     try {
       final res = await api.get('/trips/mine') as Map;
-      if (!mounted) return;
+      final tripsToRate = await _loadTripsToRate();
+      if (!mounted) return; // the screen may have closed while we waited
       setState(() {
         _managing = res['managing'] as List;
         _joined = res['joined'] as List;
+        _tripsToRate = tripsToRate;
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -43,6 +47,27 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  /// The ids of completed trips with people left to rate. If this lookup fails the list is simply
+  /// empty: a problem with ratings must not stop My trips from loading.
+  Future<Set<int>> _loadTripsToRate() async {
+    try {
+      final pending = await api.get('/ratings/pending') as List;
+      return {for (final trip in pending) (trip as Map)['trip_id'] as int};
+    } on ApiException {
+      return {};
+    }
+  }
+
+  /// The "Rate" button shown on a trip card until everyone on that trip has been rated.
+  Widget _rateButton(int tripId) => AppButton(
+        label: 'Rate people',
+        icon: Icons.star_outline,
+        onPressed: () async {
+          await context.push('/rate-trip/$tripId');
+          if (mounted) _load();
+        },
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -103,12 +128,14 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                     ),
                   if ((t['pending_requests'] as int) > 0 && t['status'] == 'open')
                     FilledButton(onPressed: () => context.go('/requests'), child: const Text('View requests')),
+                  if (_tripsToRate.contains(t['trip_id'])) _rateButton(t['trip_id'] as int),
                 ],
               ),
             for (final t in _joined)
               TripCard(
                 trip: t as Map<String, dynamic>,
                 tags: ['Rider', capitalize(((t['my_request'] as Map?)?['status'] ?? 'pending') as String)],
+                actions: [if (_tripsToRate.contains(t['trip_id'])) _rateButton(t['trip_id'] as int)],
                 onTap: () async {
                   await context.push('/trip/${t['trip_id']}');
                   if (mounted) _load();

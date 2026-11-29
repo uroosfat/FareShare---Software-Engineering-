@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../rating_flow.dart';
 import '../utils.dart';
 
 /// Manager marks the trip completed and ticks who actually travelled.
@@ -52,7 +53,10 @@ class _CompleteTripScreenState extends State<CompleteTripScreen> {
       await auth.refreshUser();
       if (!mounted) return;
       snack(context, 'Trip marked as completed');
-      context.pop(true);
+      // Riders count as travellers once they confirm, so this usually has nobody to rate yet;
+      // the Rate button in My trips appears when they have.
+      await offerRatings(context, widget.tripId);
+      if (mounted) context.pop(true);
     } on ApiException catch (e) {
       if (mounted) snack(context, e.message);
     } finally {

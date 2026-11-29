@@ -15,4 +15,5 @@ class AppColors {
   static const Color info = Color(0xFF1565C0); // neutral news, "now"
   static const Color danger = Color(0xFFC62828); // declined, cancelled, errors
   static const Color muted = Color(0xFF6B7075); // not yet reached, disabled
+  static const Color star = Color(0xFFF2A900); // rating stars
 }
