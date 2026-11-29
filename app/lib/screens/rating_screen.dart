@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
+import '../app_state.dart';
 import '../rating_text.dart';
 import '../theme/app_theme.dart';
 import '../utils.dart';
