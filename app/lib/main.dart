@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'app_state.dart';
 import 'router.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,14 +27,7 @@ class _FareShareAppState extends State<FareShareApp> {
       title: 'FareShare',
       debugShowCheckedModeBanner: false,
       routerConfig: _router,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3C4043)),
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-          filled: true,
-        ),
-      ),
+      theme: buildAppTheme(),
     );
   }
 }

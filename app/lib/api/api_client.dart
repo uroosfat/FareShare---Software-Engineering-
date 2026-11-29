@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import 'friendly_error.dart';
 
 class ApiException implements Exception {
   ApiException(this.statusCode, this.message);
@@ -39,7 +40,7 @@ class ApiClient {
       // The free server sleeps when idle; the first call can take up to a minute.
       res = await call().timeout(const Duration(seconds: 90));
     } on Exception {
-      throw ApiException(0, 'Could not reach the server. Check your internet and try again.');
+      throw ApiException(0, serverUnreachableMessage);
     }
     dynamic body;
     if (res.body.isNotEmpty) {
@@ -61,13 +62,14 @@ class ApiClient {
       if (d is String) return d;
       if (d is List && d.isNotEmpty && d.first is Map) {
         final first = d.first as Map;
-        final field = (first['loc'] is List && (first['loc'] as List).length > 1)
-            ? '${(first['loc'] as List).last}: '
-            : '';
-        return '$field${first['msg']}';
+        final location = first['loc'];
+        final hasFieldName = location is List && location.length > 1;
+        return hasFieldName
+            ? plainFieldMessage('${location.last}', '${first['msg']}')
+            : '${first['msg']}';
       }
     }
-    return 'Something went wrong (error $code).';
+    return plainMessageForStatus(code);
   }
 
   Future<dynamic> get(String path, {Map<String, String>? query}) =>
