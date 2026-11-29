@@ -4,6 +4,11 @@ import 'package:go_router/go_router.dart';
 import '../api/api_client.dart';
 import '../app_state.dart';
 import '../config.dart';
+import '../trip_direction.dart';
+import '../widgets/app_button.dart';
+import '../widgets/area_picker.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/error_message.dart';
 import '../widgets/hour_range_picker.dart';
 import '../widgets/trip_card.dart';
 
@@ -15,8 +20,12 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _origin = TextEditingController();
-  String _campus = campuses.first;
+  static const String _bothCampuses = 'both'; // dropdown value that sends no campus filter
+
+  TripDirection? _direction; // null means any direction
+  final _area = TextEditingController(); // the non-campus end; empty means any area
+  String _lastSearchedArea = '';
+  String _campus = _bothCampuses;
   String _day = 'any'; // any | today | tomorrow | week
   RangeValues _hours = wholeDay; // departure hours in Pakistan time, 0 to 24 = any time
   String _gender = 'any'; // any | female | male
@@ -28,13 +37,53 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _area.addListener(_searchWhenAreaChanges);
     _search();
   }
 
   @override
   void dispose() {
-    _origin.dispose();
+    _area.removeListener(_searchWhenAreaChanges);
+    _area.dispose();
     super.dispose();
+  }
+
+  /// Picking or clearing an area searches straight away, like the dropdowns do.
+  void _searchWhenAreaChanges() {
+    if (_area.text == _lastSearchedArea) return;
+    _lastSearchedArea = _area.text;
+    _search();
+  }
+
+  /// The route filters sent to the server: campus at either end, direction, and the non-campus area.
+  Map<String, String> get _routeQuery => {
+        if (_campus != _bothCampuses) 'campus': _campus,
+        'direction': ?_direction?.apiValue,
+        if (_area.text.trim().isNotEmpty && _direction != TripDirection.betweenCampuses) 'area': _area.text.trim(),
+      };
+
+  String get _areaLabel => switch (_direction) {
+        TripDirection.toCampus => 'Pickup area',
+        TripDirection.fromCampus => 'Drop-off area',
+        _ => 'Area',
+      };
+
+  void _setDirection(TripDirection? direction) {
+    setState(() => _direction = direction);
+    _search();
+  }
+
+  /// Resets only the route filters this screen owns; Day and Time keep what the user chose.
+  void _clearRouteFilters() {
+    setState(() {
+      _direction = null;
+      _campus = _bothCampuses;
+    });
+    if (_area.text.isEmpty) {
+      _search();
+    } else {
+      _area.clear(); // the listener runs the search
+    }
   }
 
   Future<void> _search() async {
@@ -45,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
-      final query = <String, String>{'origin': _origin.text, 'campus': _campus};
+      final query = <String, String>{..._routeQuery};
       if (_day == 'today') {
         query['after'] = now.toUtc().toIso8601String();
         query['before'] = today.add(const Duration(days: 1)).toUtc().toIso8601String();
@@ -102,21 +151,33 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Text('Find a trip', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 14),
-            TextField(
-              controller: _origin,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _search(),
-              decoration: const InputDecoration(
-                labelText: 'Pickup place',
-                hintText: 'e.g. Clifton',
-                prefixIcon: Icon(Icons.place_outlined),
-              ),
+            SegmentedButton<TripDirection?>(
+              showSelectedIcon: false,
+              segments: [
+                const ButtonSegment(value: null, label: Text('Any')),
+                for (final direction in TripDirection.values)
+                  ButtonSegment(value: direction, label: Text(directionLabel(direction))),
+              ],
+              selected: {_direction},
+              onSelectionChanged: (chosen) => _setDirection(chosen.first),
             ),
             const SizedBox(height: 10),
+            if (_direction != TripDirection.betweenCampuses) ...[
+              Row(children: [
+                Expanded(child: AreaPicker(label: _areaLabel, controller: _area)),
+                if (_area.text.isNotEmpty)
+                  IconButton(tooltip: 'Any area', icon: const Icon(Icons.clear), onPressed: _area.clear),
+              ]),
+              const SizedBox(height: 10),
+            ],
             DropdownButtonFormField<String>(
+              key: ValueKey('campus-$_campus'), // rebuild when "Clear filters" resets it
               initialValue: _campus,
               decoration: const InputDecoration(labelText: 'Campus', prefixIcon: Icon(Icons.school_outlined)),
-              items: [for (final c in campuses) DropdownMenuItem(value: c, child: Text(c))],
+              items: [
+                const DropdownMenuItem(value: _bothCampuses, child: Text('Both campuses')),
+                for (final c in campuses) DropdownMenuItem(value: c, child: Text(c)),
+              ],
               onChanged: (v) {
                 if (v == null) return;
                 setState(() => _campus = v);
@@ -159,14 +220,16 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
             const SizedBox(height: 10),
-            FilledButton.icon(
-              onPressed: _loading ? null : _search,
-              icon: const Icon(Icons.search),
-              label: const Text('Search trips'),
+            AppButton(
+              label: 'Search trips',
+              icon: Icons.search,
+              loadingLabel: 'Searching...',
+              isLoading: _loading,
+              onPressed: _search,
+              expandToFullWidth: true,
             ),
             const SizedBox(height: 16),
-            if (_loading) const LinearProgressIndicator(),
-            if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            if (_error != null) ErrorMessage(message: _error!, onRetry: _search),
             if (locked)
               const Card(
                 child: Padding(
@@ -176,7 +239,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             if (!_loading && _error == null && _trips.isEmpty)
-              const Text('No trips found. Try a different pickup place or campus, or post your own trip.'),
+              EmptyState(
+                icon: Icons.search_off,
+                message: 'No trips match your filters.',
+                hint: 'Try Any direction, Both campuses or another area, or post your own trip.',
+                actionLabel: 'Clear route filters',
+                onAction: _clearRouteFilters,
+              ),
             for (final t in _trips)
               TripCard(
                 trip: t as Map<String, dynamic>,

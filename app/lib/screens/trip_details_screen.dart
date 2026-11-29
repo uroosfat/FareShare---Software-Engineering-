@@ -5,6 +5,9 @@ import '../api/api_client.dart';
 import '../app_state.dart';
 import '../utils.dart';
 import '../widgets/countdown.dart';
+import '../widgets/route_label.dart';
+import '../widgets/status_chip.dart';
+import '../widgets/trip_progress_bar.dart';
 
 class TripDetailsScreen extends StatefulWidget {
   const TripDetailsScreen({super.key, required this.tripId});
@@ -166,13 +169,15 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text('${t['origin_area']} to ${t['destination_area']}', style: Theme.of(context).textTheme.headlineSmall),
+        RouteLabel(trip: t, textStyle: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
         Wrap(spacing: 6, children: [
-          Chip(label: Text(capitalize(t['status'] as String))),
+          tripStatusChip(t['status'] as String),
           Chip(label: Text(gender == 'any' ? 'Anyone' : '${capitalize(gender)} only')),
           Chip(label: Text(t['ride_type'] == 'own_car' ? 'Own car' : 'InDrive group')),
         ]),
+        const SizedBox(height: 12),
+        TripProgressBar.forTrip(t),
         const SizedBox(height: 12),
         Card(
           child: Column(children: [

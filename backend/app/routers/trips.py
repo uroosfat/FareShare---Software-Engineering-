@@ -2,11 +2,16 @@ import datetime as dt
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, or_
+from sqlalchemy.orm import Query as DbQuery, Session
 
 from app.database import get_db
 from app.helpers import (
+    BETWEEN_CAMPUSES,
     CAMPUSES,
+    FROM_CAMPUS,
+    TO_CAMPUS,
+    is_campus,
     user_private,
     GENDER_FILTERS,
     active_request_for,
@@ -42,11 +47,23 @@ class TripIn(BaseModel):
     vehicle_id: int | None = None       # required for own_car
 
 
+SAME_PLACE_MESSAGE = "Pickup and drop-off cannot be the same place."
+NO_CAMPUS_MESSAGE = "Either the pickup or the drop-off must be an IBA campus."
+
+
+def check_route_is_valid(origin_area: str, destination_area: str) -> None:
+    """Refuse a route that makes no sense: the same place at both ends, or no IBA campus at either end.
+    Campus to campus (City <-> Main) is allowed, because students also travel between the two campuses."""
+    if origin_area.strip().casefold() == destination_area.strip().casefold():
+        raise HTTPException(422, SAME_PLACE_MESSAGE)
+    if not is_campus(origin_area) and not is_campus(destination_area):
+        raise HTTPException(422, NO_CAMPUS_MESSAGE)
+
+
 def validate_trip(body: TripIn, user: User, db: Session) -> Vehicle | None:
     if not body.origin_area.strip() or not body.destination_area.strip():
         raise HTTPException(422, "Pickup area and campus are required")
-    if body.origin_area.strip() not in CAMPUSES and body.destination_area.strip() not in CAMPUSES:
-        raise HTTPException(422, "Either the pickup or the drop-off must be an IBA campus")
+    check_route_is_valid(body.origin_area, body.destination_area)
     if aware(body.departure_time) <= utcnow():
         raise HTTPException(422, "Departure time must be in the future")
     if not 1 <= body.seats <= 4:
@@ -82,6 +99,40 @@ def accepted_count(db: Session, trip_id: int) -> int:
     return db.query(TripRequest).filter(TripRequest.trip_id == trip_id, TripRequest.status == "accepted").count()
 
 
+def only_direction(query: DbQuery, direction: str | None) -> DbQuery:
+    """Keep trips running the given way; an unknown or missing direction keeps every trip."""
+    origin_is_campus = Trip.origin_area.in_(CAMPUSES)
+    destination_is_campus = Trip.destination_area.in_(CAMPUSES)
+    if direction == TO_CAMPUS:
+        return query.filter(~origin_is_campus, destination_is_campus)
+    if direction == FROM_CAMPUS:
+        return query.filter(origin_is_campus, ~destination_is_campus)
+    if direction == BETWEEN_CAMPUSES:
+        return query.filter(origin_is_campus, destination_is_campus)
+    return query
+
+
+def only_area(query: DbQuery, area: str | None) -> DbQuery:
+    """Keep trips whose non-campus end partly matches the area, ignoring capital letters.
+    Campus-to-campus trips have no area end, so they never match an area search."""
+    if not area or not area.strip():
+        return query
+    pattern = f"%{area.strip()}%"
+    area_is_pickup = and_(Trip.destination_area.in_(CAMPUSES), ~Trip.origin_area.in_(CAMPUSES),
+                          Trip.origin_area.ilike(pattern))
+    area_is_dropoff = and_(Trip.origin_area.in_(CAMPUSES), ~Trip.destination_area.in_(CAMPUSES),
+                           Trip.destination_area.ilike(pattern))
+    return query.filter(or_(area_is_pickup, area_is_dropoff))
+
+
+def only_campus(query: DbQuery, campus: str | None) -> DbQuery:
+    """Keep trips that start or end at the campus (exact name), so trips in every direction are found."""
+    if not campus or not campus.strip():
+        return query
+    name = campus.strip()
+    return query.filter(or_(Trip.origin_area == name, Trip.destination_area == name))
+
+
 @router.post("", status_code=201)
 def post_trip(body: TripIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     veh = validate_trip(body, user, db)
@@ -115,8 +166,10 @@ def hour_window_or_422(from_hour: int | None, to_hour: int | None) -> tuple[int,
 
 @router.get("")
 def browse_trips(
-    origin: str | None = Query(None, description="Pickup place, partial match, e.g. Clifton"),
-    campus: str | None = Query(None, description="IBA City Campus or IBA Main Campus"),
+    origin: str | None = Query(None, description="Pickup place, partial match, e.g. Clifton (kept for older app versions)"),
+    campus: str | None = Query(None, description="IBA City Campus or IBA Main Campus, matched at either end"),
+    direction: str | None = Query(None, description="to_campus | from_campus | between_campuses"),
+    area: str | None = Query(None, description="Non-campus end, partial match, e.g. Clifton"),
     date: dt.date | None = Query(None, description="YYYY-MM-DD"),
     gender: str | None = Query(None, description="any | female | male (trip restriction)"),
     after: dt.datetime | None = Query(None, description="only trips departing at or after this time"),
@@ -126,7 +179,7 @@ def browse_trips(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Open trips the user is allowed to join, filtered by pickup place and campus."""
+    """Open trips the user is allowed to join, filtered by direction, campus, area, day, time and gender."""
     expire_stale_requests(db)
     q = db.query(Trip).filter(
         Trip.status == "open",
@@ -136,8 +189,9 @@ def browse_trips(
     )
     if origin and origin.strip():
         q = q.filter(Trip.origin_area.ilike(f"%{origin.strip()}%"))
-    if campus and campus.strip():
-        q = q.filter(Trip.destination_area == campus.strip())
+    q = only_campus(q, campus)
+    q = only_direction(q, direction)
+    q = only_area(q, area)
     if date:
         day_start, day_end = pakistan_day_range(date)   # the day as a student in Karachi sees it
         q = q.filter(Trip.departure_time >= day_start, Trip.departure_time < day_end)

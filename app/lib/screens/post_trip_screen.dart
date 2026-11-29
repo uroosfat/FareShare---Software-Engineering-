@@ -4,7 +4,13 @@ import 'package:go_router/go_router.dart';
 import '../api/api_client.dart';
 import '../app_state.dart';
 import '../config.dart';
+import '../pakistan_time.dart';
+import '../trip_direction.dart';
 import '../utils.dart';
+import '../widgets/app_button.dart';
+import '../widgets/area_picker.dart';
+import '../widgets/error_message.dart';
+import '../widgets/help_hint.dart';
 
 /// Post a new trip, or edit one when [trip] is given (the manager's own trip).
 class PostTripScreen extends StatefulWidget {
@@ -17,9 +23,12 @@ class PostTripScreen extends StatefulWidget {
 }
 
 class _PostTripScreenState extends State<PostTripScreen> {
-  final _origin = TextEditingController();
+  // The route is kept as a direction plus its parts, so flipping the direction never loses what was chosen.
+  TripDirection _direction = TripDirection.toCampus;
+  final _area = TextEditingController(); // the non-campus end (to and from campus trips)
+  String _campus = campuses.first; // the campus end; the pickup campus when travelling between campuses
+  String _dropOffCampus = campuses.last; // used only when travelling between campuses
   final _cost = TextEditingController(text: '200');
-  String _campus = campuses.first;
   DateTime? _date;
   TimeOfDay? _time;
   int _seats = 3;
@@ -38,9 +47,8 @@ class _PostTripScreenState extends State<PostTripScreen> {
     super.initState();
     final t = widget.trip;
     if (t != null) {
-      _origin.text = t['origin_area'] as String;
-      _campus = campuses.contains(t['destination_area']) ? t['destination_area'] as String : campuses.first;
-      final dep = DateTime.parse(t['departure_time'] as String).toLocal();
+      _fillRouteFrom(t);
+      final dep = parsePakistanTime(t['departure_time'] as String); // fields read as Pakistan time
       _date = DateTime(dep.year, dep.month, dep.day);
       _time = TimeOfDay(hour: dep.hour, minute: dep.minute);
       _seats = (t['available_seats'] as int) + ((t['accepted_riders'] as int?) ?? 0);
@@ -52,9 +60,47 @@ class _PostTripScreenState extends State<PostTripScreen> {
     _loadData();
   }
 
+  /// Puts an existing trip's two ends back into the right fields for its direction.
+  void _fillRouteFrom(Map<String, dynamic> trip) {
+    final originArea = trip['origin_area'] as String;
+    final destinationArea = trip['destination_area'] as String;
+    _direction = directionOfTrip(trip);
+    switch (_direction) {
+      case TripDirection.toCampus:
+        _area.text = originArea;
+        _campus = destinationArea;
+      case TripDirection.fromCampus:
+        _campus = originArea;
+        _area.text = destinationArea;
+      case TripDirection.betweenCampuses:
+        _campus = originArea;
+        _dropOffCampus = destinationArea;
+    }
+  }
+
+  /// The pickup and drop-off to send to the server, in the order the chosen direction needs.
+  ({String origin, String destination}) get _routeEnds {
+    final area = _area.text.trim();
+    return switch (_direction) {
+      TripDirection.toCampus => (origin: area, destination: _campus),
+      TripDirection.fromCampus => (origin: _campus, destination: area),
+      TripDirection.betweenCampuses => (origin: _campus, destination: _dropOffCampus),
+    };
+  }
+
+  void _changeDirection(TripDirection direction) {
+    setState(() {
+      _direction = direction;
+      // start a between-campuses trip on two different campuses, the only valid choice
+      if (direction == TripDirection.betweenCampuses && _dropOffCampus == _campus) {
+        _dropOffCampus = campuses.firstWhere((campus) => campus != _campus);
+      }
+    });
+  }
+
   @override
   void dispose() {
-    _origin.dispose();
+    _area.dispose();
     _cost.dispose();
     super.dispose();
   }
@@ -99,8 +145,8 @@ class _PostTripScreenState extends State<PostTripScreen> {
   }
 
   Future<void> _save() async {
-    if (_origin.text.trim().isEmpty) {
-      setState(() => _error = 'Enter the pickup area.');
+    if (_direction != TripDirection.betweenCampuses && _area.text.trim().isEmpty) {
+      setState(() => _error = 'Choose the ${_areaLabel.toLowerCase()} from the list.');
       return;
     }
     if (_date == null || _time == null) {
@@ -116,11 +162,12 @@ class _PostTripScreenState extends State<PostTripScreen> {
       setState(() => _error = 'Enter a valid cost per person.');
       return;
     }
-    final when = DateTime(_date!.year, _date!.month, _date!.day, _time!.hour, _time!.minute);
+    final departureTime = pakistanToUtc(_date!.year, _date!.month, _date!.day, _time!.hour, _time!.minute);
+    final route = _routeEnds;
     final body = {
-      'origin_area': _origin.text.trim(),
-      'destination_area': _campus,
-      'departure_time': when.toUtc().toIso8601String(),
+      'origin_area': route.origin,
+      'destination_area': route.destination,
+      'departure_time': departureTime.toIso8601String(),
       'seats': _seats > _maxSeats ? _maxSeats : _seats,
       'cost_per_person': cost,
       'gender_filter': _who,
@@ -162,6 +209,63 @@ class _PostTripScreenState extends State<PostTripScreen> {
     }
   }
 
+  String get _areaLabel => _direction == TripDirection.toCampus ? 'Pickup area' : 'Drop-off area';
+
+  Widget _campusDropdown({required String label, required String value, required ValueChanged<String> onChanged}) {
+    return DropdownButtonFormField<String>(
+      key: ValueKey('$label-$value'), // rebuild when the value is set in code (e.g. after flipping direction)
+      initialValue: value,
+      decoration: InputDecoration(labelText: label, prefixIcon: const Icon(Icons.school_outlined)),
+      items: [for (final campus in campuses) DropdownMenuItem(value: campus, child: Text(campus))],
+      onChanged: (chosen) => setState(() => onChanged(chosen ?? value)),
+    );
+  }
+
+  /// The direction control with its help tip, then the pickup and drop-off fields in travel order.
+  List<Widget> _routeFields() {
+    final areaField = AreaPicker(label: _areaLabel, controller: _area);
+    final campusField = _campusDropdown(
+      label: _direction == TripDirection.toCampus ? 'Drop-off campus' : 'Pickup campus',
+      value: _campus,
+      onChanged: (campus) => _campus = campus,
+    );
+    final fieldsInTravelOrder = switch (_direction) {
+      TripDirection.toCampus => [areaField, campusField],
+      TripDirection.fromCampus => [campusField, areaField],
+      TripDirection.betweenCampuses => [
+          campusField,
+          _campusDropdown(
+            label: 'Drop-off campus',
+            value: _dropOffCampus,
+            onChanged: (campus) => _dropOffCampus = campus,
+          ),
+        ],
+    };
+    return [
+      const Row(children: [
+        Text('Direction'),
+        HelpHint(
+          title: 'Which way is the trip?',
+          text: 'To campus means you pick riders up in an area and drive to IBA. From campus is the trip home. '
+              'Between campuses is a ride from one IBA campus to the other.',
+        ),
+      ]),
+      SegmentedButton<TripDirection>(
+        showSelectedIcon: false,
+        segments: [
+          for (final direction in TripDirection.values)
+            ButtonSegment(value: direction, label: Text(directionLabel(direction))),
+        ],
+        selected: {_direction},
+        onSelectionChanged: (chosen) => _changeDirection(chosen.first),
+      ),
+      const SizedBox(height: 12),
+      fieldsInTravelOrder[0],
+      const SizedBox(height: 12),
+      fieldsInTravelOrder[1],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final seats = _seats > _maxSeats ? _maxSeats : _seats;
@@ -170,17 +274,7 @@ class _PostTripScreenState extends State<PostTripScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          TextField(
-            controller: _origin,
-            decoration: const InputDecoration(labelText: 'From (pickup area)', hintText: 'e.g. Clifton'),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _campus,
-            decoration: const InputDecoration(labelText: 'To (campus)'),
-            items: [for (final c in campuses) DropdownMenuItem(value: c, child: Text(c))],
-            onChanged: (v) => setState(() => _campus = v ?? _campus),
-          ),
+          ..._routeFields(),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(
@@ -279,20 +373,23 @@ class _PostTripScreenState extends State<PostTripScreen> {
               )
           else
             const Text('No vehicle needed. The group books the InDrive together and splits the fare.'),
-          if (_error != null) ...[const SizedBox(height: 12), errorText(context, _error!)],
+          if (_error != null) ...[const SizedBox(height: 12), ErrorMessage(message: _error!)],
           const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: _saving
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_editing ? 'Save changes' : 'Post trip'),
-            ),
+          AppButton(
+            label: _editing ? 'Save changes' : 'Post trip',
+            loadingLabel: 'Saving...',
+            isLoading: _saving,
+            onPressed: _save,
+            expandToFullWidth: true,
           ),
           if (_editing) ...[
             const SizedBox(height: 10),
-            OutlinedButton(onPressed: _cancelTrip, child: const Text('Cancel this trip')),
+            AppButton(
+              label: 'Cancel this trip',
+              kind: AppButtonKind.danger,
+              onPressed: _cancelTrip,
+              expandToFullWidth: true,
+            ),
           ],
         ],
       ),

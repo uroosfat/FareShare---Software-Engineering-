@@ -9,6 +9,26 @@ from app.models import Trip, TripRequest, User, Vehicle
 CAMPUSES = ("IBA City Campus", "IBA Main Campus")
 GENDER_FILTERS = ("any", "female", "male")
 
+# Which way a trip runs. It is worked out from the two ends, never stored, so it cannot go out of sync.
+TO_CAMPUS = "to_campus"                 # area -> campus
+FROM_CAMPUS = "from_campus"             # campus -> area
+BETWEEN_CAMPUSES = "between_campuses"   # one campus -> the other campus
+DIRECTIONS = (TO_CAMPUS, FROM_CAMPUS, BETWEEN_CAMPUSES)
+
+
+def is_campus(place: str) -> bool:
+    """True when the place is exactly one of the IBA campus names (spaces around it are ignored)."""
+    return place.strip() in CAMPUSES
+
+
+def trip_direction(origin_area: str, destination_area: str) -> str:
+    """Name the direction of a trip from its two ends, so the app never has to guess which end is IBA."""
+    if is_campus(origin_area) and is_campus(destination_area):
+        return BETWEEN_CAMPUSES
+    if is_campus(destination_area):
+        return TO_CAMPUS
+    return FROM_CAMPUS
+
 
 def utcnow() -> dt.datetime:
     return dt.datetime.now(dt.timezone.utc)
@@ -114,6 +134,7 @@ def trip_dict(t: Trip, viewer: User, db: Session) -> dict:
         "trip_id": t.trip_id,
         "origin_area": t.origin_area,
         "destination_area": t.destination_area,
+        "direction": trip_direction(t.origin_area, t.destination_area),
         "departure_time": iso(t.departure_time),
         "available_seats": t.available_seats,
         "cost_per_person": float(t.cost_per_person),

@@ -5,6 +5,7 @@ import '../api/api_client.dart';
 import '../app_state.dart';
 import '../utils.dart';
 import '../widgets/countdown.dart';
+import '../widgets/route_label.dart';
 
 class RequestsScreen extends StatelessWidget {
   const RequestsScreen({super.key});
@@ -123,10 +124,7 @@ class _SentTabState extends State<_SentTab> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: Text('${trip['origin_area']} to ${trip['destination_area']}',
-                        style: Theme.of(context).textTheme.titleMedium),
-                  ),
+                  Expanded(child: RouteLabel(trip: Map<String, dynamic>.from(trip))),
                   Chip(label: Text(capitalize(status))),
                 ],
               ),
@@ -262,8 +260,8 @@ class _ReceivedTabState extends State<_ReceivedTab> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${trip['origin_area']} to ${trip['destination_area']} · ${formatTime(trip['departure_time'] as String)}',
-                style: Theme.of(context).textTheme.bodySmall),
+            RouteLabel(trip: Map<String, dynamic>.from(trip), textStyle: Theme.of(context).textTheme.bodySmall),
+            Text(formatTime(trip['departure_time'] as String), style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 6),
             Text('${rider['full_name']}', style: Theme.of(context).textTheme.titleMedium),
             Text('${capitalize(rider['gender'] as String)} · ${rider['completed_trips_count']} trips completed'),
