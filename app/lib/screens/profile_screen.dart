@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../rating_text.dart';
 import '../utils.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -67,7 +68,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Text('Gender: ${capitalize('${u['gender']}')}'),
                       Text('Phone: ${u['phone'] ?? 'not set'}'),
                       const SizedBox(height: 10),
-                      Text('${u['completed_trips_count']} trips completed',
+                      Text('${ratingText(u)} · ${u['completed_trips_count']} trips completed',
                           style: Theme.of(context).textTheme.titleMedium),
                     ],
                   ),

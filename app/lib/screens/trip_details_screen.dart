@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../rating_text.dart';
 import '../utils.dart';
 import '../widgets/countdown.dart';
 import '../widgets/route_label.dart';
@@ -194,7 +195,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
           child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person)),
             title: Text('${manager['full_name']}'),
-            subtitle: Text('Trip manager · ${manager['completed_trips_count']} trips completed'),
+            subtitle: Text('Trip manager · ${ratingText(manager)} · ${manager['completed_trips_count']} trips completed'),
           ),
         ),
         const SizedBox(height: 8),

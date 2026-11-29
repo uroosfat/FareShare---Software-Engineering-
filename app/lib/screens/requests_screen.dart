@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../rating_flow.dart';
+import '../rating_text.dart';
 import '../utils.dart';
 import '../widgets/countdown.dart';
 import '../widgets/route_label.dart';
@@ -83,6 +85,7 @@ class _SentTabState extends State<_SentTab> {
       await api.post('/requests/${r['request_id']}/confirm-travel', {'travelled': travelled});
       await auth.refreshUser();
       if (mounted) snack(context, travelled ? 'Thanks, trip counted' : 'Thanks, noted');
+      if (mounted && travelled) await offerRatings(context, r['trip_id'] as int);
     } on ApiException catch (e) {
       if (mounted) snack(context, e.message);
     }
@@ -264,7 +267,7 @@ class _ReceivedTabState extends State<_ReceivedTab> {
             Text(formatTime(trip['departure_time'] as String), style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 6),
             Text('${rider['full_name']}', style: Theme.of(context).textTheme.titleMedium),
-            Text('${capitalize(rider['gender'] as String)} · ${rider['completed_trips_count']} trips completed'),
+            Text('${capitalize(rider['gender'] as String)} · ${ratingText(rider)} · ${rider['completed_trips_count']} trips completed'),
             if (message != null && message.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text('"$message"'),

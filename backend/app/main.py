@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Trip, User
-from app.routers import auth, requests, trips, vehicles
+from app.routers import auth, ratings, requests, trips, vehicles
 
 app = FastAPI(title="FareShare API")
 
@@ -17,6 +17,7 @@ app.include_router(auth.router)
 app.include_router(vehicles.router)
 app.include_router(trips.router)
 app.include_router(requests.router)
+app.include_router(ratings.router)
 
 
 @app.get("/")

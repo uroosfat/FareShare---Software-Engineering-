@@ -85,12 +85,24 @@ def iso(d: dt.datetime | None) -> str | None:
     return d.isoformat() if d else None
 
 
+def rating_summary(u: User) -> tuple[float | None, int]:
+    """The average stars (one decimal) and how many ratings a user has. The average is None until the first rating."""
+    stars_received = [rating.stars for rating in u.ratings_received]
+    if not stars_received:
+        return None, 0
+    return round(sum(stars_received) / len(stars_received), 1), len(stars_received)
+
+
 def user_public(u: User) -> dict:
+    """What any signed-in user may see about another user. Every screen reads ratings from here."""
+    rating_average, rating_count = rating_summary(u)
     return {
         "user_id": u.user_id,
         "full_name": u.full_name,
         "gender": u.gender,
         "completed_trips_count": u.completed_trips_count,
+        "rating_average": rating_average,
+        "rating_count": rating_count,
     }
 
 

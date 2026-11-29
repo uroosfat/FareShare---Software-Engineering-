@@ -7,6 +7,7 @@ import pytest
 from jose import jwt
 
 from app.models import Trip, TripRequest, User
+from app.pakistan_time import PAKISTAN_TZ
 from test_api import PW, add_car, future, post_trip, register, setup_trip
 
 M = "m@khi.iba.edu.pk"
@@ -281,7 +282,8 @@ def test_posted_trip_exposes_no_private_data(client):
     h = register(client, "A", "a@khi.iba.edu.pk", phone="0300 1")
     v = add_car(client, h)
     t = client.post("/trips", json=trip_body(v), headers=h).json()
-    assert t["status"] == "open" and t["manager"].keys() == {"user_id", "full_name", "gender", "completed_trips_count"}
+    assert t["status"] == "open" and t["manager"].keys() == {
+        "user_id", "full_name", "gender", "completed_trips_count", "rating_average", "rating_count"}
     assert "0300 1" not in str(t) and "a@khi.iba.edu.pk" not in str(t)
 
 
@@ -339,7 +341,8 @@ def test_browse_date_and_gender_filters_and_bad_date(client):
     post_trip(client, f, v, gender="female", hours=24)
     post_trip(client, f, v, gender="any", hours=72)
     o = register(client, "O", "o@khi.iba.edu.pk", "female")
-    day = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=72)).date().isoformat()
+    # the date filter reads the day on a Karachi clock, so the test must too (UTC would be a day off after 7 pm UTC)
+    day = (dt.datetime.now(PAKISTAN_TZ) + dt.timedelta(hours=72)).date().isoformat()
     assert len(client.get("/trips", params={"date": day}, headers=o).json()) == 1
     assert len(client.get("/trips", params={"gender": "female"}, headers=o).json()) == 1
     assert len(client.get("/trips", params={"gender": "any"}, headers=o).json()) == 1

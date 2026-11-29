@@ -11,6 +11,7 @@ import 'screens/login_screen.dart';
 import 'screens/my_trips_screen.dart';
 import 'screens/post_trip_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/rating_screen.dart';
 import 'screens/requests_screen.dart';
 import 'screens/signup_screen.dart';
 import 'screens/trip_details_screen.dart';
@@ -49,6 +50,10 @@ GoRouter buildRouter() {
       GoRoute(
         path: '/complete-trip/:id',
         builder: (c, s) => CompleteTripScreen(tripId: int.parse(s.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/rate-trip/:id',
+        builder: (c, s) => RatingScreen(tripId: int.parse(s.pathParameters['id']!)),
       ),
       GoRoute(path: '/vehicles', builder: (c, s) => const VehiclesScreen()),
       GoRoute(
