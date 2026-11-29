@@ -32,14 +32,28 @@ def pakistan_day_range(day: dt.date) -> tuple[dt.datetime, dt.datetime]:
     return start_local.astimezone(dt.timezone.utc), end_local.astimezone(dt.timezone.utc)
 
 
+def check_hour_window(from_hour: int, to_hour: int) -> None:
+    """Raise ValueError (in plain words) unless 0 <= from_hour < to_hour <= 24."""
+    if not (0 <= from_hour < to_hour <= HOURS_IN_DAY):
+        raise ValueError("Choose a start hour that is before the end hour, between 0 and 24.")
+
+
+def is_within_hour_window(moment: dt.datetime, from_hour: int, to_hour: int) -> bool:
+    """True when the Pakistan clock hour of [moment] is in the window; start included, end excluded.
+
+    The window repeats every day, so 8 to 10 matches 08:00 up to 09:59 on any date.
+    """
+    check_hour_window(from_hour, to_hour)
+    return from_hour <= pakistan_hour(moment) < to_hour
+
+
 def pakistan_hour_range(day: dt.date, from_hour: int, to_hour: int) -> tuple[dt.datetime, dt.datetime]:
     """A window of whole hours on one Pakistan day, as UTC moments.
 
     The start hour is included and the end hour is excluded, so 8 to 10 means 08:00 up to 09:59.
     Raises ValueError for hours outside 0-24 or when the window is empty.
     """
-    if not (0 <= from_hour < to_hour <= HOURS_IN_DAY):
-        raise ValueError("Choose a start hour that is before the end hour, between 0 and 24.")
+    check_hour_window(from_hour, to_hour)
     day_start_utc, _ = pakistan_day_range(day)
     return (
         day_start_utc + dt.timedelta(hours=from_hour),
