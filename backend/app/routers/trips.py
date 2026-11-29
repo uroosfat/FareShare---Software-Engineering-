@@ -238,6 +238,36 @@ def my_trips(user: User = Depends(get_current_user), db: Session = Depends(get_d
     return {"managing": out_m, "joined": [trip_dict(t, user, db) for t in joined]}
 
 
+HISTORY_STATUSES = ("completed", "cancelled")   # trips that are over; open and confirmed ones stay in My trips
+
+
+def trips_i_managed_that_are_over(db: Session, user: User) -> list[Trip]:
+    """Completed and cancelled trips the user was the manager of."""
+    return db.query(Trip).filter(Trip.manager_id == user.user_id, Trip.status.in_(HISTORY_STATUSES)).all()
+
+
+def trips_i_rode_that_are_completed(db: Session, user: User) -> list[Trip]:
+    """Completed trips the user joined as an accepted rider.
+    Cancelled trips are left out for riders: cancelling a trip marks every request 'cancelled', the same
+    status as a rider who cancelled or left, so the database cannot tell who had really joined (US16, option C)."""
+    return (
+        db.query(Trip)
+        .join(TripRequest, TripRequest.trip_id == Trip.trip_id)
+        .filter(TripRequest.requester_id == user.user_id, TripRequest.status == "accepted",
+                Trip.status == "completed")
+        .all()
+    )
+
+
+@router.get("/history")
+def trip_history(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """US16: trips that are over, newest first, each with the user's role on it ("manager" or "rider")."""
+    with_roles = [(trip, "manager") for trip in trips_i_managed_that_are_over(db, user)]
+    with_roles += [(trip, "rider") for trip in trips_i_rode_that_are_completed(db, user)]
+    with_roles.sort(key=lambda pair: aware(pair[0].departure_time), reverse=True)
+    return [{**trip_dict(trip, user, db), "role": role} for trip, role in with_roles]
+
+
 @router.get("/{trip_id}")
 def trip_details(trip_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     expire_stale_requests(db)
