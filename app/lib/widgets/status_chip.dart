@@ -68,3 +68,19 @@ StatusChip requestStatusChip(String status) {
       return const StatusChip(label: 'Cancelled', tone: StatusTone.neutral);
   }
 }
+
+/// The chip for a trip's status ("open", "confirmed", ...), so the trip's stage reads the same on every screen.
+StatusChip tripStatusChip(String status) {
+  switch (status) {
+    case 'open':
+      return const StatusChip(label: 'Open', tone: StatusTone.info);
+    case 'confirmed':
+      return const StatusChip(label: 'Pickup confirmed', tone: StatusTone.success);
+    case 'completed':
+      return const StatusChip(label: 'Completed', tone: StatusTone.success);
+    case 'cancelled':
+      return const StatusChip(label: 'Cancelled', tone: StatusTone.danger);
+    default:
+      return StatusChip(label: status); // a status added later still shows, in neutral grey
+  }
+}
