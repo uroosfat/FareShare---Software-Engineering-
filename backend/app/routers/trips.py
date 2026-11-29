@@ -16,6 +16,7 @@ from app.helpers import (
     trip_dict,
     utcnow,
 )
+from app.pakistan_time import pakistan_day_range
 from app.models import Trip, TripRequest, User, Vehicle
 from app.security import get_current_user
 
@@ -125,8 +126,8 @@ def browse_trips(
     if campus and campus.strip():
         q = q.filter(Trip.destination_area == campus.strip())
     if date:
-        start = dt.datetime.combine(date, dt.time.min, tzinfo=dt.timezone.utc)
-        q = q.filter(Trip.departure_time >= start, Trip.departure_time < start + dt.timedelta(days=1))
+        day_start, day_end = pakistan_day_range(date)   # the day as a student in Karachi sees it
+        q = q.filter(Trip.departure_time >= day_start, Trip.departure_time < day_end)
     if after:
         q = q.filter(Trip.departure_time >= after)
     if before:
