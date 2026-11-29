@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils.dart';
+import 'route_label.dart';
 
 class TripCard extends StatelessWidget {
   const TripCard({super.key, required this.trip, this.onTap, this.tags = const [], this.actions = const []});
@@ -25,11 +26,9 @@ class TripCard extends StatelessWidget {
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text('${trip['origin_area']} to ${trip['destination_area']}',
-                        style: Theme.of(context).textTheme.titleMedium),
-                  ),
+                  Expanded(child: RouteLabel(trip: trip)),
                   Text('Rs ${(trip['cost_per_person'] as num).toStringAsFixed(0)}',
                       style: Theme.of(context).textTheme.titleMedium),
                 ],
