@@ -92,6 +92,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           : const Text('Log in'),
                     ),
                   ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _loading ? null : () => context.go('/forgot-password'),
+                      child: const Text('Forgot password?'),
+                    ),
+                  ),
                   if (_loading) ...[
                     const SizedBox(height: 10),
                     const Text(
