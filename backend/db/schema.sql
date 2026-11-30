@@ -44,7 +44,9 @@ CREATE TABLE trips (
     gender_filter       VARCHAR(10)    NOT NULL DEFAULT 'any' CHECK (gender_filter IN ('any', 'female', 'male')),
     status              VARCHAR(15)    NOT NULL DEFAULT 'open'
                         CHECK (status IN ('open', 'confirmed', 'completed', 'cancelled')),
-    created_at          TIMESTAMPTZ    NOT NULL DEFAULT now()
+    created_at          TIMESTAMPTZ    NOT NULL DEFAULT now(),
+    booking_note        VARCHAR(200),                                                       -- Sprint 2, US14: how to join the booked ride (InDrive trips only)
+    total_fare          NUMERIC(8,2)   CONSTRAINT trips_total_fare_not_negative CHECK (total_fare >= 0)  -- Sprint 2, US14: the whole booking's fare
 );
 
 CREATE TABLE trip_requests (

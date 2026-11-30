@@ -51,6 +51,8 @@ class Trip(Base):
     status = Column(String(15), nullable=False, server_default="open")
     pickup_point = Column(String(150))  # set when the manager confirms pickup (Sprint 1, part 2)
     created_at = Column(TIMESTAMP(timezone=True), server_default=func.now())
+    booking_note = Column(String(200))  # US14: how to join the booked InDrive ride (set by the manager)
+    total_fare = Column(Numeric(8, 2))  # US14: the whole booking's fare; the app divides it between the people
 
     manager = relationship("User", back_populates="trips")
     requests = relationship("TripRequest", back_populates="trip")
