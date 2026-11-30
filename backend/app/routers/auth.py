@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.helpers import user_private
 from app.models import User
+from app.password_reset import check_may_try, phone_matches, refuse_wrong_details, reset_limiter
 from app.security import (
     allowed_domain,
     create_token,
@@ -36,6 +37,12 @@ class ProfileIn(BaseModel):
 
 class ChangePasswordIn(BaseModel):
     current_password: str
+    new_password: str
+
+
+class ResetPasswordIn(BaseModel):
+    email: str
+    phone: str
     new_password: str
 
 
@@ -110,3 +117,19 @@ def change_password(
     user.password_hash = hash_password(body.new_password)
     db.commit()
     return {"detail": "Password updated"}
+
+
+@router.post("/auth/reset-password")
+def reset_password(body: ResetPasswordIn, db: Session = Depends(get_db)):
+    """US10: set a new password for someone who forgot theirs, proving who they are with the account's
+    email AND saved phone number (see app/password_reset.py). Does not log the person in."""
+    email = body.email.strip().lower()
+    check_may_try(email)
+    user = db.query(User).filter(User.email == email).first()
+    if not phone_matches(user, body.phone):
+        refuse_wrong_details(email)
+    check_password_rule(body.new_password)
+    user.password_hash = hash_password(body.new_password)
+    db.commit()
+    reset_limiter.clear(email)
+    return {"detail": "Password changed. You can log in with it now."}
