@@ -6,6 +6,7 @@ import 'screens/change_password_screen.dart';
 import 'screens/complete_trip_screen.dart';
 import 'screens/confirm_pickup_screen.dart';
 import 'screens/edit_profile_screen.dart';
+import 'screens/forgot_password_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/my_trips_screen.dart';
@@ -27,7 +28,7 @@ GoRouter buildRouter() {
     refreshListenable: auth, // re-run redirect when the user logs in or out
     redirect: (context, state) {
       final loc = state.matchedLocation;
-      final onAuthPage = loc == '/login' || loc == '/signup';
+      final onAuthPage = loc == '/login' || loc == '/signup' || loc == '/forgot-password';
       if (!auth.loggedIn && !onAuthPage) return '/login';
       if (auth.loggedIn && onAuthPage) return '/home';
       return null;
@@ -35,6 +36,7 @@ GoRouter buildRouter() {
     routes: [
       GoRoute(path: '/login', builder: (c, s) => const LoginScreen()),
       GoRoute(path: '/signup', builder: (c, s) => const SignupScreen()),
+      GoRoute(path: '/forgot-password', builder: (c, s) => const ForgotPasswordScreen()),
       // Full-screen pages (no bottom bar)
       GoRoute(
         path: '/trip/:id',
