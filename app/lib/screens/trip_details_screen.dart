@@ -6,8 +6,10 @@ import '../app_state.dart';
 import '../rating_text.dart';
 import '../utils.dart';
 import '../widgets/countdown.dart';
+import '../widgets/report_button.dart';
 import '../widgets/route_label.dart';
 import '../widgets/status_chip.dart';
+import '../widgets/trip_riders_card.dart';
 import '../widgets/trip_progress_bar.dart';
 
 class TripDetailsScreen extends StatefulWidget {
@@ -196,8 +198,21 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
             leading: const CircleAvatar(child: Icon(Icons.person)),
             title: Text('${manager['full_name']}'),
             subtitle: Text('Trip manager · ${ratingText(manager)} · ${manager['completed_trips_count']} trips completed'),
+            // An accepted rider can report the manager (US11).
+            trailing: status == 'accepted'
+                ? ReportButton(
+                    tripId: t['trip_id'] as int,
+                    personId: manager['user_id'] as int,
+                    personName: '${manager['full_name']}',
+                  )
+                : null,
           ),
         ),
+        // The manager sees their accepted riders here, each with a Report button (US11).
+        if (mine) ...[
+          const SizedBox(height: 12),
+          TripRidersCard(tripId: t['trip_id'] as int),
+        ],
         const SizedBox(height: 8),
         Text(
           'The fare is split between riders and paid outside the app. The manager\'s phone number is '
