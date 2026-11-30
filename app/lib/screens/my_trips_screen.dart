@@ -88,6 +88,14 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
           children: [
             Text('My trips', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 12),
+            AppButton(
+              label: 'Trip history',
+              icon: Icons.history,
+              kind: AppButtonKind.secondary,
+              onPressed: () => context.push('/history'),
+              expandToFullWidth: true,
+            ),
+            const SizedBox(height: 12),
             if (_loading) const LinearProgressIndicator(),
             if (_error != null) errorText(context, _error!),
             if (!_loading && _error == null && empty)

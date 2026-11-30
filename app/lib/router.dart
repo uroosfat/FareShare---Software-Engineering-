@@ -15,6 +15,7 @@ import 'screens/rating_screen.dart';
 import 'screens/requests_screen.dart';
 import 'screens/signup_screen.dart';
 import 'screens/trip_details_screen.dart';
+import 'screens/trip_history_screen.dart';
 import 'screens/vehicle_form_screen.dart';
 import 'screens/vehicles_screen.dart';
 
@@ -56,6 +57,7 @@ GoRouter buildRouter() {
         builder: (c, s) => RatingScreen(tripId: int.parse(s.pathParameters['id']!)),
       ),
       GoRoute(path: '/vehicles', builder: (c, s) => const VehiclesScreen()),
+      GoRoute(path: '/history', builder: (c, s) => const TripHistoryScreen()),
       GoRoute(
         path: '/vehicle-form',
         builder: (c, s) => VehicleFormScreen(vehicle: s.extra as Map<String, dynamic>?),
