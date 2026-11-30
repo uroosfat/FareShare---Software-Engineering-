@@ -1,6 +1,7 @@
 -- FareShare PostgreSQL schema (Sprint 1)
 -- Run in pgAdmin: create a database named "fareshare", open Query Tool, paste, run (F5).
 
+DROP TABLE IF EXISTS reports CASCADE;
 DROP TABLE IF EXISTS ratings CASCADE;
 DROP TABLE IF EXISTS trip_requests CASCADE;
 DROP TABLE IF EXISTS trips CASCADE;
@@ -76,3 +77,17 @@ CREATE TABLE ratings (
     CONSTRAINT ratings_once_per_pair UNIQUE (trip_id, rater_id, rated_id)
 );
 CREATE INDEX idx_ratings_rated ON ratings (rated_id);
+
+-- Sprint 2, US11: reports about unsafe or unfair behaviour (see db/migration_sprint2_us11_reports.sql)
+CREATE TABLE reports (
+    report_id    INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    trip_id      INTEGER      NOT NULL REFERENCES trips(trip_id) ON DELETE CASCADE,
+    reporter_id  INTEGER      NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    reported_id  INTEGER      NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    reason       VARCHAR(40)  NOT NULL,
+    note         VARCHAR(300),
+    created_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    CONSTRAINT reports_not_self      CHECK (reporter_id <> reported_id),
+    CONSTRAINT reports_once_per_pair UNIQUE (trip_id, reporter_id, reported_id)
+);
+CREATE INDEX idx_reports_reported ON reports (reported_id);

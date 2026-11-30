@@ -84,3 +84,17 @@ class Rating(Base):
     created_at = Column(TIMESTAMP(timezone=True), server_default=func.now())
 
     rated = relationship("User", foreign_keys=[rated_id], back_populates="ratings_received")
+
+
+class Report(Base):
+    """One person's report about another person on a trip (US11), for the team to look into.
+    The reported person is never shown who reported them. The database also enforces:
+    no self-reports and one report per reporter, reported person and trip."""
+    __tablename__ = "reports"
+    report_id = Column(Integer, primary_key=True)
+    trip_id = Column(Integer, ForeignKey("trips.trip_id"), nullable=False)
+    reporter_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)  # who sent the report
+    reported_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)  # who it is about
+    reason = Column(String(40), nullable=False)  # one of REPORT_REASONS
+    note = Column(String(300))
+    created_at = Column(TIMESTAMP(timezone=True), server_default=func.now())
