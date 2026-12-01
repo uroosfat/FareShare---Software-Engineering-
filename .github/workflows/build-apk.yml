@@ -41,7 +41,8 @@ jobs:
 
       - run: flutter --version
       - run: flutter pub get
-      - run: flutter build apk --release
+      # The live server address is passed at build time, so the phone app talks to Render, not localhost.
+      - run: flutter build apk --release --dart-define=API_BASE_URL=https://fareshare-api.onrender.com
 
       - name: Keep the APK as a workflow artifact
         uses: actions/upload-artifact@v4
