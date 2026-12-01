@@ -135,6 +135,36 @@ def request_dict(r: TripRequest) -> dict:
     }
 
 
+def _accepted_rider_count(db: Session, t: Trip) -> int:
+    return db.query(TripRequest).filter(TripRequest.trip_id == t.trip_id, TripRequest.status == "accepted").count()
+
+
+def fare_share_per_person(total_fare: float | None, people_count: int) -> float | None:
+    """The total fare divided between everyone riding (the manager counts as one). None until a fare is entered."""
+    if total_fare is None or people_count < 1:
+        return None
+    return round(total_fare / people_count, 2)
+
+
+def booking_details(t: Trip, viewer: User, accepted_rider_count: int, viewer_request) -> dict | None:
+    """What the viewer may see of an InDrive trip's booking (US14): only the manager and accepted riders.
+    Everyone else, and every own-car trip, gets None."""
+    if t.vehicle_id is not None:
+        return None
+    is_manager = t.manager_id == viewer.user_id
+    is_accepted_rider = viewer_request is not None and viewer_request.status == "accepted"
+    if not (is_manager or is_accepted_rider):
+        return None
+    people_count = 1 + accepted_rider_count  # the manager rides too
+    total_fare = float(t.total_fare) if t.total_fare is not None else None
+    return {
+        "note": t.booking_note,
+        "total_fare": total_fare,
+        "people_count": people_count,
+        "fare_share_per_person": fare_share_per_person(total_fare, people_count),
+    }
+
+
 def trip_dict(t: Trip, viewer: User, db: Session) -> dict:
     mine = (
         db.query(TripRequest)
@@ -157,5 +187,6 @@ def trip_dict(t: Trip, viewer: User, db: Session) -> dict:
         "manager": user_public(t.manager),
         "vehicle": vehicle_dict(veh) if veh else None,
         "my_request": request_dict(mine) if mine else None,
+        "booking": booking_details(t, viewer, _accepted_rider_count(db, t), mine),
     }
     return d
