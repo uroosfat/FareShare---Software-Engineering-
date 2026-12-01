@@ -5,6 +5,7 @@ import '../api/api_client.dart';
 import '../app_state.dart';
 import '../rating_text.dart';
 import '../utils.dart';
+import '../widgets/booking_card.dart';
 import '../widgets/countdown.dart';
 import '../widgets/report_button.dart';
 import '../widgets/route_label.dart';
@@ -192,6 +193,11 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                 vehicle == null ? 'InDrive group (booked together)' : '${vehicle['make']} ${vehicle['model']}, ${vehicle['color']}'),
           ]),
         ),
+        // InDrive group trips: the booking note and fare split, visible to the manager and accepted riders (US14).
+        if (t['booking'] != null) ...[
+          const SizedBox(height: 12),
+          BookingCard(trip: t, onSaved: _load),
+        ],
         const SizedBox(height: 12),
         Card(
           child: ListTile(

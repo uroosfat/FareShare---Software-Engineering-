@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Query as DbQuery, Session
 
+from app.booking_rules import save_booking
 from app.database import get_db
 from app.helpers import (
     BETWEEN_CAMPUSES,
@@ -34,6 +35,11 @@ class ConfirmIn(BaseModel):
 
 class CompleteIn(BaseModel):
     rider_ids: list[int]   # user ids of the riders who travelled
+
+
+class BookingIn(BaseModel):
+    booking_note: str | None = None
+    total_fare: float | None = None
 
 
 class TripIn(BaseModel):
@@ -297,6 +303,17 @@ def edit_trip(trip_id: int, body: TripIn, user: User = Depends(get_current_user)
     db.commit()
     db.refresh(t)
     return trip_dict(t, user, db)
+
+
+@router.put("/{trip_id}/booking")
+def set_booking_details(
+    trip_id: int, body: BookingIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    """US14: the manager of an InDrive group trip shares the booking note and total fare (replaces both).
+    Only the manager can do this, and only until the trip is completed. No payment is taken."""
+    trip = manager_trip(db, trip_id, user)
+    save_booking(db, trip, body.booking_note, body.total_fare)
+    return trip_dict(trip, user, db)
 
 
 @router.post("/{trip_id}/cancel")
