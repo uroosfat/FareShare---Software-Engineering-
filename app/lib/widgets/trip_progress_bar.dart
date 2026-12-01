@@ -49,14 +49,15 @@ class TripProgressBar extends StatelessWidget {
   Widget _buildStep(BuildContext context, int index) {
     final isDone = index < currentStep || (_isFinished && index == currentStep);
     final isNow = index == currentStep && !isDone;
-    final color = isDone ? AppColors.success : (isNow ? AppColors.info : AppColors.muted);
+    final colors = context.statusColors;
+    final color = isDone ? colors.success : (isNow ? colors.info : colors.muted);
     return Column(
       children: [
         Row(children: [
-          Expanded(child: _line(index == 0 ? null : (index <= currentStep ? AppColors.success : AppColors.muted))),
+          Expanded(child: _line(index == 0 ? null : (index <= currentStep ? colors.success : colors.muted))),
           Icon(isDone ? Icons.check_circle : (isNow ? Icons.radio_button_checked : Icons.radio_button_unchecked),
               color: color, size: 22),
-          Expanded(child: _line(index == steps.length - 1 ? null : (index < currentStep ? AppColors.success : AppColors.muted))),
+          Expanded(child: _line(index == steps.length - 1 ? null : (index < currentStep ? colors.success : colors.muted))),
         ]),
         const SizedBox(height: AppSpacing.tight),
         Text(

@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
+/// How much of the status colour tints the chip's background. Kept low so the coloured text stays easy to read
+/// (palette_contrast_test.dart checks the contrast with this value).
+const double statusChipTintAlpha = 0.06;
+
 enum StatusTone { success, waiting, info, danger, neutral }
 
 class StatusChip extends StatelessWidget {
@@ -11,18 +15,18 @@ class StatusChip extends StatelessWidget {
   final String label;
   final StatusTone tone;
 
-  Color get _color {
+  Color _colorFor(StatusColors colors) {
     switch (tone) {
       case StatusTone.success:
-        return AppColors.success;
+        return colors.success;
       case StatusTone.waiting:
-        return AppColors.waiting;
+        return colors.waiting;
       case StatusTone.info:
-        return AppColors.info;
+        return colors.info;
       case StatusTone.danger:
-        return AppColors.danger;
+        return colors.danger;
       case StatusTone.neutral:
-        return AppColors.muted;
+        return colors.muted;
     }
   }
 
@@ -43,11 +47,12 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = _colorFor(context.statusColors);
     return Chip(
-      avatar: Icon(_icon, size: 16, color: _color),
-      label: Text(label, style: TextStyle(color: _color, fontWeight: FontWeight.w600)),
-      backgroundColor: _color.withValues(alpha: 0.10),
-      side: BorderSide(color: _color.withValues(alpha: 0.35)),
+      avatar: Icon(_icon, size: 16, color: color),
+      label: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+      backgroundColor: color.withValues(alpha: statusChipTintAlpha),
+      side: BorderSide(color: color.withValues(alpha: 0.35)),
       visualDensity: VisualDensity.compact,
     );
   }

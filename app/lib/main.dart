@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'app_state.dart';
 import 'router.dart';
+import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -27,7 +28,9 @@ class _FareShareAppState extends State<FareShareApp> {
       title: 'FareShare',
       debugShowCheckedModeBanner: false,
       routerConfig: _router,
-      theme: buildAppTheme(),
+      theme: buildAppTheme(AppColors.light),
+      darkTheme: buildAppTheme(AppColors.dark),
+      themeMode: ThemeMode.system, // follows the phone's light or dark setting
     );
   }
 }

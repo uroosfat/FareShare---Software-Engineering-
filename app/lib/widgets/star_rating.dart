@@ -25,7 +25,7 @@ class StarRating extends StatelessWidget {
             tooltip: starNumber == 1 ? '1 star' : '$starNumber stars',
             iconSize: starSize,
             visualDensity: VisualDensity.compact,
-            color: AppColors.star,
+            color: context.statusColors.star,
             icon: Icon(starNumber <= stars ? Icons.star : Icons.star_border),
             onPressed: onChanged == null ? null : () => onChanged!(starNumber),
           ),

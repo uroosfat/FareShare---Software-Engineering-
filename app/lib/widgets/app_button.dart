@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/app_colors.dart';
 
 enum AppButtonKind {
   primary, // the main action on a screen
@@ -83,7 +82,10 @@ class _AppButtonState extends State<AppButton> {
       case AppButtonKind.danger:
         return FilledButton(
           onPressed: onTap,
-          style: FilledButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: Colors.white),
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            foregroundColor: Theme.of(context).colorScheme.onError,
+          ),
           child: content,
         );
       case AppButtonKind.primary:
