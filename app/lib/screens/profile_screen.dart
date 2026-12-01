@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_button.dart';
 import '../rating_text.dart';
 import '../utils.dart';
 
@@ -49,32 +51,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (context, _) {
         final u = auth.user;
         return ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.huge),
           children: [
             Text('Profile', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.large),
             if (u == null && _error == null) const LinearProgressIndicator(),
             if (_error != null) errorText(context, _error!),
             if (u != null)
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpacing.large),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('${u['full_name']}', style: Theme.of(context).textTheme.titleLarge),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpacing.small),
                       Text('${u['email']}'),
                       Text('Gender: ${capitalize('${u['gender']}')}'),
                       Text('Phone: ${u['phone'] ?? 'not set'}'),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpacing.medium),
                       Text('${ratingText(u)} · ${u['completed_trips_count']} trips completed',
                           style: Theme.of(context).textTheme.titleMedium),
                     ],
                   ),
                 ),
               ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.medium),
             Card(
               child: Column(children: [
                 ListTile(
@@ -97,8 +99,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ]),
             ),
-            const SizedBox(height: 20),
-            OutlinedButton(onPressed: _confirmLogout, child: const Text('Log out')),
+            const SizedBox(height: AppSpacing.huge),
+            AppButton(
+              label: 'Log out',
+              icon: Icons.logout,
+              kind: AppButtonKind.secondary,
+              onPressed: _confirmLogout,
+              expandToFullWidth: true,
+            ),
           ],
         );
       },

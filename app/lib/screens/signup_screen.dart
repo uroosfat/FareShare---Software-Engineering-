@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../widgets/error_message.dart';
+import '../widgets/app_button.dart';
+import '../theme/app_theme.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -78,21 +81,21 @@ class _SignupScreenState extends State<SignupScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.huge, 0, AppSpacing.huge, AppSpacing.huge),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text('Create account', style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.tight),
                   const Text('Use your IBA email to join FareShare'),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpacing.huge),
                   TextField(
                     controller: _name,
                     decoration: const InputDecoration(labelText: 'Full name', hintText: 'e.g. Uroos Fatima'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.medium),
                   TextField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
@@ -101,9 +104,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       hintText: 'name.erp@khi.iba.edu.pk',
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.medium),
                   const Text('Gender'),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.small),
                   SegmentedButton<String>(
                     segments: const [
                       ButtonSegment(value: 'female', label: Text('Female')),
@@ -112,18 +115,18 @@ class _SignupScreenState extends State<SignupScreen> {
                     selected: {_gender},
                     onSelectionChanged: (s) => setState(() => _gender = s.first),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.tight),
                   Text(
                     'Gender cannot be changed after sign-up. It is used for gender-specific trips.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.medium),
                   TextField(
                     controller: _phone,
                     keyboardType: TextInputType.phone,
                     decoration: const InputDecoration(labelText: 'Phone number', hintText: '03XX XXXXXXX'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.medium),
                   TextField(
                     controller: _password,
                     obscureText: true,
@@ -132,26 +135,22 @@ class _SignupScreenState extends State<SignupScreen> {
                       helperText: 'At least 8 characters, including one number.',
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.medium),
                   TextField(
                     controller: _confirm,
                     obscureText: true,
                     decoration: const InputDecoration(labelText: 'Confirm password'),
                   ),
                   if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    const SizedBox(height: AppSpacing.medium),
+                    ErrorMessage(message: _error!),
                   ],
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: _loading ? null : _submit,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: _loading
-                          ? const SizedBox(
-                              height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('Sign up'),
-                    ),
+                  const SizedBox(height: AppSpacing.huge),
+                  AppButton(
+                    label: 'Sign up',
+                    onPressed: _submit,
+                    isLoading: _loading,
+                    expandToFullWidth: true,
                   ),
                 ],
               ),

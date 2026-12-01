@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../widgets/app_button.dart';
+import '../theme/app_theme.dart';
 import '../utils.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
@@ -66,16 +68,16 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Change password')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.huge),
         children: [
           const Text('Enter your current password, then choose a new one.'),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.large),
           TextField(
             controller: _current,
             obscureText: true,
             decoration: const InputDecoration(labelText: 'Current password'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           TextField(
             controller: _new,
             obscureText: true,
@@ -84,22 +86,19 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               helperText: 'At least 8 characters, including one number.',
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           TextField(
             controller: _confirm,
             obscureText: true,
             decoration: const InputDecoration(labelText: 'Confirm new password'),
           ),
-          if (_error != null) ...[const SizedBox(height: 12), errorText(context, _error!)],
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: _saving
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Update password'),
-            ),
+          if (_error != null) ...[const SizedBox(height: AppSpacing.medium), errorText(context, _error!)],
+          const SizedBox(height: AppSpacing.huge),
+          AppButton(
+            label: 'Update password',
+            onPressed: _save,
+            isLoading: _saving,
+            expandToFullWidth: true,
           ),
         ],
       ),

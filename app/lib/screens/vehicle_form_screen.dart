@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../widgets/app_button.dart';
+import '../theme/app_theme.dart';
 import '../utils.dart';
 
 /// Add a vehicle, or edit/delete one when [vehicle] is given.
@@ -102,27 +104,27 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(_editing ? 'Edit vehicle' : 'Add vehicle')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.huge),
         children: [
           Row(children: [
             Expanded(child: TextField(controller: _make, decoration: const InputDecoration(labelText: 'Make'))),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.medium),
             Expanded(child: TextField(controller: _model, decoration: const InputDecoration(labelText: 'Model'))),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           TextField(controller: _color, decoration: const InputDecoration(labelText: 'Colour')),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           TextField(controller: _plate, decoration: const InputDecoration(labelText: 'Plate number')),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.large),
           const Text('Passenger seats'),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.small),
           Row(children: [
             IconButton.outlined(
               onPressed: _seats > 1 ? () => setState(() => _seats--) : null,
               icon: const Icon(Icons.remove),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.large),
               child: Text('$_seats', style: Theme.of(context).textTheme.titleLarge),
             ),
             IconButton.outlined(
@@ -130,21 +132,24 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
               icon: const Icon(Icons.add),
             ),
           ]),
-          if (_error != null) ...[const SizedBox(height: 12), errorText(context, _error!)],
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: _saving
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_editing ? 'Save changes' : 'Save vehicle'),
-            ),
+          if (_error != null) ...[const SizedBox(height: AppSpacing.medium), errorText(context, _error!)],
+          const SizedBox(height: AppSpacing.huge),
+          AppButton(
+            label: _editing ? 'Save changes' : 'Save vehicle',
+            onPressed: _save,
+            isLoading: _saving,
+            expandToFullWidth: true,
           ),
           if (_editing) ...[
-            const SizedBox(height: 10),
-            OutlinedButton(onPressed: _delete, child: const Text('Delete vehicle')),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.medium),
+            AppButton(
+              label: 'Delete vehicle',
+              icon: Icons.delete_outline,
+              kind: AppButtonKind.danger,
+              onPressed: _delete,
+              expandToFullWidth: true,
+            ),
+            const SizedBox(height: AppSpacing.small),
             Text('A vehicle used by an upcoming trip cannot be deleted.',
                 textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
           ],

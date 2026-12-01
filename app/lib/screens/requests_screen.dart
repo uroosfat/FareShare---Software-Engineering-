@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../widgets/app_button.dart';
+import '../theme/app_theme.dart';
 import '../rating_flow.dart';
 import '../rating_text.dart';
 import '../utils.dart';
@@ -19,7 +21,7 @@ class RequestsScreen extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.huge, AppSpacing.huge, AppSpacing.huge, 0),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text('Requests', style: Theme.of(context).textTheme.headlineSmall),
@@ -97,7 +99,7 @@ class _SentTabState extends State<_SentTab> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.huge),
         children: [
           if (_loading) const LinearProgressIndicator(),
           if (_error != null) errorText(context, _error!),
@@ -120,7 +122,7 @@ class _SentTabState extends State<_SentTab> {
           if (mounted) _load();
         },
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(AppSpacing.large),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -133,55 +135,60 @@ class _SentTabState extends State<_SentTab> {
               ),
               Text('${formatTime(trip['departure_time'] as String)} · ${manager['full_name']}'),
               if (status == 'pending') ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.small),
                 Countdown(expiresAt: r['expires_at'] as String, prefix: 'Expires in ', onDone: _load),
-                const SizedBox(height: 6),
-                OutlinedButton(
+                const SizedBox(height: AppSpacing.small),
+                AppButton(
+                  label: 'Cancel request',
+                  kind: AppButtonKind.secondary,
                   onPressed: () => _act('/requests/${r['request_id']}/cancel'),
-                  child: const Text('Cancel request'),
                 ),
               ],
               if (status == 'accepted' && r['needs_confirmation'] == true) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.small),
                 const Text('The manager marked this trip as completed. Did you travel?'),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.small),
                 Row(children: [
                   Expanded(
-                    child: OutlinedButton(
+                    child: AppButton(
+                      label: 'No',
+                      kind: AppButtonKind.secondary,
                       onPressed: () => _travel(r, false),
-                      child: const Text('No'),
+                      expandToFullWidth: true,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpacing.medium),
                   Expanded(
-                    child: FilledButton(
+                    child: AppButton(
+                      label: 'Yes, I travelled',
                       onPressed: () => _travel(r, true),
-                      child: const Text('Yes, I travelled'),
+                      expandToFullWidth: true,
                     ),
                   ),
                 ]),
               ] else if (status == 'accepted' && trip['status'] == 'completed') ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.small),
                 const Text('Trip completed.'),
               ] else if (status == 'accepted') ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.small),
                 if (trip['pickup_point'] != null) Text('Pickup point: ${trip['pickup_point']}'),
                 Text('Manager phone: ${r['manager_phone'] ?? 'not shared'}'),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.small),
                 if (trip['status'] != 'confirmed')
-                OutlinedButton(
+                AppButton(
+                  label: 'Leave trip',
+                  kind: AppButtonKind.secondary,
                   onPressed: () => _act(
                     '/requests/${r['request_id']}/leave',
                     confirmTitle: 'Leave this trip?',
                     confirmMessage: 'Your seat is released and the manager is notified.',
                     yes: 'Leave trip',
                   ),
-                  child: const Text('Leave trip'),
                 ),
               ],
               if (status == 'expired')
                 const Padding(
-                  padding: EdgeInsets.only(top: 6),
+                  padding: EdgeInsets.only(top: AppSpacing.small),
                   child: Text('The manager did not respond in time. You can request a trip again.'),
                 ),
             ],
@@ -241,7 +248,7 @@ class _ReceivedTabState extends State<_ReceivedTab> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.huge),
         children: [
           if (_loading) const LinearProgressIndicator(),
           if (_error != null) errorText(context, _error!),
@@ -259,26 +266,35 @@ class _ReceivedTabState extends State<_ReceivedTab> {
     final message = r['message'] as String?;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpacing.large),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             RouteLabel(trip: Map<String, dynamic>.from(trip), textStyle: Theme.of(context).textTheme.bodySmall),
             Text(formatTime(trip['departure_time'] as String), style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.small),
             Text('${rider['full_name']}', style: Theme.of(context).textTheme.titleMedium),
             Text('${capitalize(rider['gender'] as String)} · ${ratingText(rider)} · ${rider['completed_trips_count']} trips completed'),
             if (message != null && message.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.small),
               Text('"$message"'),
             ],
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.small),
             Countdown(expiresAt: r['expires_at'] as String, prefix: 'Respond within ', onDone: _load),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.small),
             Row(children: [
-              Expanded(child: OutlinedButton(onPressed: () => _answer(r, 'decline'), child: const Text('Decline'))),
-              const SizedBox(width: 10),
-              Expanded(child: FilledButton(onPressed: () => _answer(r, 'accept'), child: const Text('Accept'))),
+              Expanded(
+                child: AppButton(
+                  label: 'Decline',
+                  kind: AppButtonKind.secondary,
+                  onPressed: () => _answer(r, 'decline'),
+                  expandToFullWidth: true,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.medium),
+              Expanded(
+                child: AppButton(label: 'Accept', onPressed: () => _answer(r, 'accept'), expandToFullWidth: true),
+              ),
             ]),
           ],
         ),

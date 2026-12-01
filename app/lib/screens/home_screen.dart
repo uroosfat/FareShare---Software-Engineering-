@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../theme/app_theme.dart';
 import '../config.dart';
 import '../trip_direction.dart';
 import '../widgets/app_button.dart';
@@ -147,10 +148,10 @@ class _HomeScreenState extends State<HomeScreen> {
       body: RefreshIndicator(
         onRefresh: _search,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 90),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.huge, AppSpacing.huge, AppSpacing.huge, 90),
           children: [
             Text('Find a trip', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.large),
             SegmentedButton<TripDirection?>(
               showSelectedIcon: false,
               segments: [
@@ -161,14 +162,14 @@ class _HomeScreenState extends State<HomeScreen> {
               selected: {_direction},
               onSelectionChanged: (chosen) => _setDirection(chosen.first),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.medium),
             if (_direction != TripDirection.betweenCampuses) ...[
               Row(children: [
                 Expanded(child: AreaPicker(label: _areaLabel, controller: _area)),
                 if (_area.text.isNotEmpty)
                   IconButton(tooltip: 'Any area', icon: const Icon(Icons.clear), onPressed: _area.clear),
               ]),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.medium),
             ],
             DropdownButtonFormField<String>(
               key: ValueKey('campus-$_campus'), // rebuild when "Clear filters" resets it
@@ -184,7 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 _search();
               },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.medium),
             DropdownButtonFormField<String>(
               initialValue: _day,
               decoration: const InputDecoration(labelText: 'Day', prefixIcon: Icon(Icons.event_outlined)),
@@ -199,13 +200,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 _search();
               },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.medium),
             HourRangePicker(
               hours: _hours,
               onChanged: (range) => setState(() => _hours = range),
               onChangeEnd: (_) => _search(),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.medium),
             DropdownButtonFormField<String>(
               initialValue: _gender,
               decoration: const InputDecoration(labelText: 'Who can join', prefixIcon: Icon(Icons.people_outline)),
@@ -219,7 +220,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 _search();
               },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.medium),
             AppButton(
               label: 'Search trips',
               icon: Icons.search,
@@ -228,12 +229,12 @@ class _HomeScreenState extends State<HomeScreen> {
               onPressed: _search,
               expandToFullWidth: true,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.large),
             if (_error != null) ErrorMessage(message: _error!, onRetry: _search),
             if (locked)
               const Card(
                 child: Padding(
-                  padding: EdgeInsets.all(12),
+                  padding: EdgeInsets.all(AppSpacing.medium),
                   child: Text('You have a pending or accepted request. You can request one trip at a time, '
                       'so the other trips are locked until it is answered or cancelled.'),
                 ),
@@ -257,7 +258,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (mounted) _search();
                 },
               ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.huge),
             const Divider(),
             TextButton(onPressed: _checkServer, child: const Text('Check server connection')),
             if (_serverCheck != null) Text(_serverCheck!, style: Theme.of(context).textTheme.bodySmall),

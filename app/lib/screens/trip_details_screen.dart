@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../widgets/app_button.dart';
+import '../theme/app_theme.dart';
 import '../rating_text.dart';
 import '../utils.dart';
 import '../widgets/booking_card.dart';
@@ -67,7 +69,7 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
                 hintText: 'e.g. I can be ready at the Clifton Bridge stop.',
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.small),
             const Text('One request at a time. The manager has 10 minutes to accept or decline. '
                 'If they do not respond, the request expires.'),
           ],
@@ -125,23 +127,19 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
 
     Widget action;
     if (mine) {
-      action = OutlinedButton(
+      action = AppButton(
+        label: 'You manage this trip. Edit it from My trips',
+        kind: AppButtonKind.secondary,
         onPressed: () => context.go('/my-trips'),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
-          child: Text('You manage this trip. Edit it from My trips'),
-        ),
+        expandToFullWidth: true,
       );
     } else if (status == 'pending' && req != null) {
       final r = req;
       action = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const FilledButton(
-            onPressed: null,
-            child: Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('Request pending')),
-          ),
-          const SizedBox(height: 8),
+          const AppButton(label: 'Request pending', onPressed: null, expandToFullWidth: true),
+          const SizedBox(height: AppSpacing.small),
           Center(
             child: Countdown(
               expiresAt: r['expires_at'] as String,
@@ -156,33 +154,29 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
         ],
       );
     } else if (status == 'accepted') {
-      action = const FilledButton(
-        onPressed: null,
-        child: Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('You joined this trip')),
-      );
+      action = const AppButton(label: 'You joined this trip', onPressed: null, expandToFullWidth: true);
     } else {
-      action = FilledButton(
+      action = AppButton(
+        label: status == null ? 'Request to join' : 'Request again (was $status)',
         onPressed: _busy || t['status'] != 'open' ? null : _requestToJoin,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Text(status == null ? 'Request to join' : 'Request again (was $status)'),
-        ),
+        isLoading: _busy,
+        expandToFullWidth: true,
       );
     }
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpacing.huge),
       children: [
         RouteLabel(trip: t, textStyle: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.small),
         Wrap(spacing: 6, children: [
           tripStatusChip(t['status'] as String),
           Chip(label: Text(gender == 'any' ? 'Anyone' : '${capitalize(gender)} only')),
           Chip(label: Text(t['ride_type'] == 'own_car' ? 'Own car' : 'InDrive group')),
         ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.medium),
         TripProgressBar.forTrip(t),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.medium),
         Card(
           child: Column(children: [
             _row('Departure', formatTime(t['departure_time'] as String)),
@@ -195,10 +189,10 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
         ),
         // InDrive group trips: the booking note and fare split, visible to the manager and accepted riders (US14).
         if (t['booking'] != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           BookingCard(trip: t, onSaved: _load),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.medium),
         Card(
           child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person)),
@@ -216,16 +210,16 @@ class _TripDetailsScreenState extends State<TripDetailsScreen> {
         ),
         // The manager sees their accepted riders here, each with a Report button (US11).
         if (mine) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           TripRidersCard(tripId: t['trip_id'] as int),
         ],
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.small),
         Text(
           'The fare is split between riders and paid outside the app. The manager\'s phone number is '
           'shown only after your request is accepted.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpacing.huge),
         action,
       ],
     );

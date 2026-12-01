@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/empty_state.dart';
 import '../utils.dart';
 
 class VehiclesScreen extends StatefulWidget {
@@ -54,14 +56,18 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
         label: const Text('Add vehicle'),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.huge),
         children: [
           const Text('Vehicles you can use when you post an Own car trip.'),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           if (_loading) const LinearProgressIndicator(),
           if (_error != null) errorText(context, _error!),
           if (!_loading && _error == null && _items.isEmpty)
-            const Text('No vehicles yet. Add a car to offer rides as the trip manager.'),
+            const EmptyState(
+              message: 'No vehicles yet.',
+              hint: 'Add a car to offer rides as the trip manager.',
+              icon: Icons.directions_car_outlined,
+            ),
           for (final v in _items)
             Card(
               child: ListTile(
