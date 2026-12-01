@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../widgets/app_button.dart';
+import '../theme/app_theme.dart';
 import '../rating_flow.dart';
 import '../utils.dart';
 
@@ -69,13 +71,13 @@ class _CompleteTripScreenState extends State<CompleteTripScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Mark trip completed')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.huge),
         children: [
           Text('Who travelled?', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.tight),
           const Text('Untick anyone who did not show up. Each rider you tick is asked to confirm, '
               'and their completed-trips count goes up once they do.'),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.small),
           if (_loading) const LinearProgressIndicator(),
           if (_error != null) errorText(context, _error!),
           for (final r in _riders)
@@ -88,10 +90,12 @@ class _CompleteTripScreenState extends State<CompleteTripScreen> {
                 v == true ? _ticked.add(id) : _ticked.remove(id);
               }),
             ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: _busy || _loading ? null : _complete,
-            child: const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('Mark as completed')),
+          const SizedBox(height: AppSpacing.medium),
+          AppButton(
+            label: 'Mark as completed',
+            onPressed: _loading ? null : _complete,
+            isLoading: _busy,
+            expandToFullWidth: true,
           ),
         ],
       ),

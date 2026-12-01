@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../widgets/app_button.dart';
+import '../theme/app_theme.dart';
 import '../utils.dart';
 
 /// Manager confirms the pickup point once at least one rider is accepted.
@@ -75,10 +77,10 @@ class _ConfirmPickupScreenState extends State<ConfirmPickupScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Confirm pickup')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.huge),
         children: [
           Text('Accepted riders', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.small),
           if (_loading) const LinearProgressIndicator(),
           if (_error != null) errorText(context, _error!),
           if (!_loading && _error == null && _riders.isEmpty)
@@ -91,7 +93,7 @@ class _ConfirmPickupScreenState extends State<ConfirmPickupScreen> {
                 subtitle: Text('Phone: ${r['rider']['phone'] ?? 'not shared'}'),
               ),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.large),
           TextField(
             controller: _point,
             maxLength: 150,
@@ -101,10 +103,12 @@ class _ConfirmPickupScreenState extends State<ConfirmPickupScreen> {
               prefixIcon: Icon(Icons.place_outlined),
             ),
           ),
-          const SizedBox(height: 8),
-          FilledButton(
-            onPressed: _busy || _riders.isEmpty ? null : _confirm,
-            child: const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('Confirm pickup')),
+          const SizedBox(height: AppSpacing.small),
+          AppButton(
+            label: 'Confirm pickup',
+            onPressed: _riders.isEmpty ? null : _confirm,
+            isLoading: _busy,
+            expandToFullWidth: true,
           ),
         ],
       ),
