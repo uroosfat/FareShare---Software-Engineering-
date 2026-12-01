@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'pakistan_time.dart';
+import 'widgets/error_message.dart';
 
 /// A server time as text in Pakistan time, e.g. "Tue 1 Dec, 8:00 AM". The work is done in pakistan_time.dart.
 String formatTime(String iso) => formatPakistanTime(iso);
@@ -32,5 +33,5 @@ void snack(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
-Widget errorText(BuildContext context, String message) =>
-    Text(message, style: TextStyle(color: Theme.of(context).colorScheme.error));
+/// A plain-words error box. Kept as a short helper so screens do not each build their own red text.
+Widget errorText(BuildContext context, String message) => ErrorMessage(message: message);

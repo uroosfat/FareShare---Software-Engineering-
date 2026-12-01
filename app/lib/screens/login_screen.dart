@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../widgets/error_message.dart';
+import '../widgets/app_button.dart';
+import '../theme/app_theme.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -49,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpacing.huge),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
@@ -58,9 +61,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text('Welcome back',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.tight),
                   const Text('Log in to share your ride', textAlign: TextAlign.center),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: AppSpacing.huge),
                   TextField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
@@ -70,7 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       hintText: 'name.erp@khi.iba.edu.pk',
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpacing.large),
                   TextField(
                     controller: _password,
                     obscureText: true,
@@ -78,19 +81,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     decoration: const InputDecoration(labelText: 'Password'),
                   ),
                   if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    const SizedBox(height: AppSpacing.medium),
+                    ErrorMessage(message: _error!),
                   ],
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: _loading ? null : _submit,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: _loading
-                          ? const SizedBox(
-                              height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('Log in'),
-                    ),
+                  const SizedBox(height: AppSpacing.huge),
+                  AppButton(
+                    label: 'Log in',
+                    onPressed: _submit,
+                    isLoading: _loading,
+                    expandToFullWidth: true,
                   ),
                   Align(
                     alignment: Alignment.centerRight,
@@ -100,13 +99,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   if (_loading) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.medium),
                     const Text(
                       'The server may take up to a minute to wake up.',
                       textAlign: TextAlign.center,
                     ),
                   ],
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.large),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

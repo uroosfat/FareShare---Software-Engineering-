@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../widgets/app_button.dart';
+import '../theme/app_theme.dart';
 import '../utils.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -51,40 +53,37 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Edit profile')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.huge),
         children: [
           TextField(controller: _name, decoration: const InputDecoration(labelText: 'Full name')),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           TextField(
             controller: _phone,
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(labelText: 'Phone number'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           TextField(
             enabled: false,
             controller: TextEditingController(text: '${u?['email'] ?? ''}'),
             decoration: const InputDecoration(labelText: 'IBA email (cannot be changed)'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           TextField(
             enabled: false,
             controller: TextEditingController(text: capitalize('${u?['gender'] ?? ''}')),
             decoration: const InputDecoration(labelText: 'Gender (locked)'),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.tight),
           Text('Gender is locked after sign-up because it controls gender-specific trips.',
               style: Theme.of(context).textTheme.bodySmall),
-          if (_error != null) ...[const SizedBox(height: 12), errorText(context, _error!)],
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: _saving
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Save changes'),
-            ),
+          if (_error != null) ...[const SizedBox(height: AppSpacing.medium), errorText(context, _error!)],
+          const SizedBox(height: AppSpacing.huge),
+          AppButton(
+            label: 'Save changes',
+            onPressed: _save,
+            isLoading: _saving,
+            expandToFullWidth: true,
           ),
         ],
       ),
