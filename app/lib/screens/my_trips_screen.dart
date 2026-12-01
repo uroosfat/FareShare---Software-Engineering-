@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../api/api_client.dart';
 import '../utils.dart';
 import '../app_state.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_button.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/trip_card.dart';
 
 class MyTripsScreen extends StatefulWidget {
@@ -84,10 +86,10 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 90),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.huge, AppSpacing.huge, AppSpacing.huge, 90),
           children: [
             Text('My trips', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.medium),
             AppButton(
               label: 'Trip history',
               icon: Icons.history,
@@ -95,11 +97,15 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
               onPressed: () => context.push('/history'),
               expandToFullWidth: true,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.medium),
             if (_loading) const LinearProgressIndicator(),
             if (_error != null) errorText(context, _error!),
             if (!_loading && _error == null && empty)
-              const Text('No trips yet. Post a trip, or find one on Home.'),
+              const EmptyState(
+                message: 'No trips yet.',
+                hint: 'Post a trip, or find one on Home.',
+                icon: Icons.directions_car_outlined,
+              ),
             for (final t in _managing)
               TripCard(
                 trip: t as Map<String, dynamic>,
@@ -111,31 +117,32 @@ class _MyTripsScreenState extends State<MyTripsScreen> {
                 actions: [
                   Text('${t['pending_requests']} pending · ${t['accepted_riders']} accepted'),
                   if (t['status'] == 'open')
-                    OutlinedButton(
+                    AppButton(
+                      label: 'Edit',
+                      kind: AppButtonKind.secondary,
                       onPressed: () async {
                         final changed = await context.push<bool>('/post-trip', extra: t);
                         if (changed == true) _load();
                       },
-                      child: const Text('Edit'),
                     ),
                   if (t['status'] == 'open' && (t['accepted_riders'] as int) > 0)
-                    FilledButton(
+                    AppButton(
+                      label: 'Confirm pickup',
                       onPressed: () async {
                         final changed = await context.push<bool>('/confirm-trip/${t['trip_id']}');
                         if (changed == true) _load();
                       },
-                      child: const Text('Confirm pickup'),
                     ),
                   if (t['status'] == 'confirmed')
-                    FilledButton(
+                    AppButton(
+                      label: 'Mark completed',
                       onPressed: () async {
                         final changed = await context.push<bool>('/complete-trip/${t['trip_id']}');
                         if (changed == true) _load();
                       },
-                      child: const Text('Mark completed'),
                     ),
                   if ((t['pending_requests'] as int) > 0 && t['status'] == 'open')
-                    FilledButton(onPressed: () => context.go('/requests'), child: const Text('View requests')),
+                    AppButton(label: 'View requests', onPressed: () => context.go('/requests')),
                   if (_tripsToRate.contains(t['trip_id'])) _rateButton(t['trip_id'] as int),
                 ],
               ),

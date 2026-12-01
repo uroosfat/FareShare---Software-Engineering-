@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../api/api_client.dart';
 import '../app_state.dart';
+import '../theme/app_theme.dart';
 import '../config.dart';
 import '../pakistan_time.dart';
 import '../trip_direction.dart';
@@ -259,9 +260,9 @@ class _PostTripScreenState extends State<PostTripScreen> {
         selected: {_direction},
         onSelectionChanged: (chosen) => _changeDirection(chosen.first),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpacing.medium),
       fieldsInTravelOrder[0],
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpacing.medium),
       fieldsInTravelOrder[1],
     ];
   }
@@ -272,41 +273,45 @@ class _PostTripScreenState extends State<PostTripScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(_editing ? 'Edit trip' : 'Post a trip')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.huge),
         children: [
           ..._routeFields(),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           Row(children: [
             Expanded(
-              child: OutlinedButton.icon(
+              child: AppButton(
+                label: _date == null ? 'Date' : '${_date!.day}/${_date!.month}/${_date!.year}',
+                icon: Icons.calendar_today,
+                kind: AppButtonKind.secondary,
                 onPressed: _pickDate,
-                icon: const Icon(Icons.calendar_today),
-                label: Text(_date == null ? 'Date' : '${_date!.day}/${_date!.month}/${_date!.year}'),
+                expandToFullWidth: true,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpacing.medium),
             Expanded(
-              child: OutlinedButton.icon(
+              child: AppButton(
+                label: _time == null ? 'Time' : _time!.format(context),
+                icon: Icons.access_time,
+                kind: AppButtonKind.secondary,
                 onPressed: _pickTime,
-                icon: const Icon(Icons.access_time),
-                label: Text(_time == null ? 'Time' : _time!.format(context)),
+                expandToFullWidth: true,
               ),
             ),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           Row(children: [
             const Text('Seats'),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.medium),
             IconButton.outlined(
               onPressed: seats > 1 ? () => setState(() => _seats = seats - 1) : null,
               icon: const Icon(Icons.remove),
             ),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('$seats')),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: AppSpacing.medium), child: Text('$seats')),
             IconButton.outlined(
               onPressed: seats < _maxSeats ? () => setState(() => _seats = seats + 1) : null,
               icon: const Icon(Icons.add),
             ),
-            const SizedBox(width: 20),
+            const SizedBox(width: AppSpacing.huge),
             Expanded(
               child: TextField(
                 controller: _cost,
@@ -315,9 +320,9 @@ class _PostTripScreenState extends State<PostTripScreen> {
               ),
             ),
           ]),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.large),
           const Text('Who can join'),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.small),
           SegmentedButton<String>(
             segments: [
               const ButtonSegment(value: 'any', label: Text('Anyone')),
@@ -327,12 +332,12 @@ class _PostTripScreenState extends State<PostTripScreen> {
             selected: {_who},
             onSelectionChanged: (s) => setState(() => _who = s.first),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.tight),
           Text('You can only post trips for your own gender, or for anyone.',
               style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.large),
           const Text('Ride type'),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.small),
           SegmentedButton<String>(
             segments: const [
               ButtonSegment(value: 'own_car', label: Text('Own car')),
@@ -341,7 +346,7 @@ class _PostTripScreenState extends State<PostTripScreen> {
             selected: {_ride},
             onSelectionChanged: (s) => setState(() => _ride = s.first),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.medium),
           if (_ride == 'own_car')
             if (_vehicles.isEmpty)
               Card(
@@ -373,8 +378,8 @@ class _PostTripScreenState extends State<PostTripScreen> {
               )
           else
             const Text('No vehicle needed. The group books the InDrive together and splits the fare.'),
-          if (_error != null) ...[const SizedBox(height: 12), ErrorMessage(message: _error!)],
-          const SizedBox(height: 20),
+          if (_error != null) ...[const SizedBox(height: AppSpacing.medium), ErrorMessage(message: _error!)],
+          const SizedBox(height: AppSpacing.huge),
           AppButton(
             label: _editing ? 'Save changes' : 'Post trip',
             loadingLabel: 'Saving...',
@@ -383,7 +388,7 @@ class _PostTripScreenState extends State<PostTripScreen> {
             expandToFullWidth: true,
           ),
           if (_editing) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.medium),
             AppButton(
               label: 'Cancel this trip',
               kind: AppButtonKind.danger,
