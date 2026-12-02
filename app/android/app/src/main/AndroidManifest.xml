@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Lets the app reach the server. Without this, a release build (the APK) cannot connect at all. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="fareshare"
+        android:label="FareShare"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
