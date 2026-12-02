@@ -5,7 +5,7 @@ A carpooling app for IBA Karachi students (theme: Environment & Sustainability).
 **Course:** Software Engineering (Scrum), Section 102112, IBA Karachi, Fall 2026
 **Team:** Uroos Fatima (31094), Muhammad Shayan Hussain (30077), Waniya Jabeen (31624)
 
-## Quick Links and Project Resources
+## Quick links
 
 | What | Where |
 |---|---|
@@ -13,9 +13,10 @@ A carpooling app for IBA Karachi students (theme: Environment & Sustainability).
 | Backend health check | https://fareshare-api.onrender.com/health/db |
 | Android app (APK) | GitHub **Releases** page of this repo, newest release, file `FareShare.apk` |
 | Trello board | https://trello.com/b/6v93vDaT/fareshare-fall26 |
-| Test Plan | Submitted on lms |
-| Test cases (197) | Submitted on lms |
-| Scrum logs (Planning, Daily Scrum, Review, Retrospective) | https://drive.google.com/drive/folders/1RHxM-jvH4LEDp6Kk4S7_qLlWGRyXZUIw |
+| Wireframes | _(add link)_ |
+| Test Plan | https://claude.ai/artifact/3pLV9bDhMybTuNweJMn2G4 |
+| Test cases (197) | https://claude.ai/artifact/AhnYStRvG2vXVfLZb5uQCi |
+| Scrum logs (Planning, Daily Scrum, Review, Retrospective) | _(add links)_ |
 
 ## Tech stack
 
@@ -135,23 +136,7 @@ The full, live list is at `/docs`. Main groups:
 
 Branch prefixes: `feature/`, `fix/`, `docs/`.
 
-
-## Troubleshooting
-
-| Issue | Suggested solution |
-|---|---|
-| App takes too long to load or log in | Open the backend health check URL and wait for the server to wake up before retrying. |
-| No trips appear on the Home screen | Check the selected campus, date, time and eligibility filters. |
-| Unable to register | Ensure you are using a valid `@khi.iba.edu.pk` email address and meeting the password requirements. |
-| Unable to install the APK | Check whether your Android device allows app installation from your browser and whether sufficient storage is available. |
-| Driver's contact number is not visible | The contact number is only available after the seat request has been accepted. |
-| Flutter dependencies fail to load | Run `flutter pub get` from the `app/` directory and restart the application. |
-
-When reporting a bug, include the steps to reproduce it, expected and actual behaviour, device details, and screenshots where applicable.
-
-
 ## Notes
 
 - The backend runs on Render's free plan and the database on Neon's free plan. Both sleep when idle, so the first request after a pause can take up to a minute.
 - Secrets (database URL, JWT secret) are kept in environment variables and are not in the repository.
-
